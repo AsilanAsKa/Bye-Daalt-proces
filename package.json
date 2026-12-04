@@ -22,6 +22,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "prisma db seed",
+    "db:seed:demo": "node --env-file-if-exists=.env -r ts-node/register prisma/seed-demo.ts",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
     "db:generate": "prisma generate",
@@ -29,6 +30,8 @@
     "start:deploy": "prisma migrate deploy && prisma db seed && node dist/main"
   },
   "dependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",

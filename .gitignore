@@ -27,3 +27,4 @@ desktop.ini
 # draw.io backups
 *.drawio.bkp
 *.drawio.dtmp
+.neon
