@@ -17,6 +17,7 @@ import { RealtimeModule } from './realtime/realtime.module';
 import { RentalRequestsModule } from './rental-requests/rental-requests.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module';
+import { StatsModule } from './stats/stats.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module';
     ConversationsModule,
     ReviewsModule,
     NotificationsModule,
+    StatsModule,
     HealthModule,
   ],
   providers: [
