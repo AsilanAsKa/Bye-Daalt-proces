@@ -144,16 +144,25 @@ Password: 8–72 characters. Phone: 8–15 digits. Email is case-insensitive.
   - All filters are optional. `rooms` = **at least** this many rooms. `amenityIds` = the listing must have **all** of them.
   - `minPrice` / `maxPrice` apply to monthly rent for RENT and sale price for SALE.
   - `sort`: `newest` | `price_asc` | `price_desc` | `popular`. `limit` max 50.
-  - Each item has `coverUrl` (may be `null`, so show a placeholder), `district { id, name }`, and `isFavorite` when logged in.
+  - Each item has `coverUrl` (may be `null`, so show a placeholder), `district { id, name }`, `pricePerSqm` and `isFavorite` when logged in.
+  - `pricePerSqm` = monthly rent (RENT) or sale price (SALE) ÷ `areaM2`, in whole ₮. `null` if the price is missing. The same field is on `/listings/map`, `/listings/mine`, `/listings/:id` and `/favorites`, so don't calculate it yourself.
+
+### District price stats
+
+- `GET /stats/districts?listingType=RENT&propertyType=APARTMENT` (public). `listingType` is required, `propertyType` optional.
+- Returns every district: `[{ districtId, districtName, activeListings, avgPricePerSqm, minPricePerSqm, maxPricePerSqm }]`. Prices are whole ₮ per m² of **ACTIVE** listings. A district with no listings has `activeListings: 0` and `null` prices.
+- Cached on the server for 5 minutes, so a new listing can take up to 5 minutes to show up here.
 
 ### Map
 
 - `GET /listings/map?minLat=..&maxLat=..&minLng=..&maxLng=..` plus the same filters as search. Returns up to 500 lightweight pins (no paging).
 - Send all four bounds or none. Reload when the map stops moving (debounce ~300 ms).
+- Each pin has `areaM2` and `pricePerSqm` as well as the price.
 
 ### Listing detail
 
 - `GET /listings/:id` returns everything: `photos[]` (first = cover), `amenities[]`, `district`, `owner { id, fullName, avatarUrl, phone }`, `isOwner`, `isFavorite`.
+- Price comparison: `pricePerSqm`, `districtAvgPricePerSqm` (average of ACTIVE listings with the same `listingType` **and** `propertyType` in the same district; `null` if there are none) and `diffFromDistrictAvgPct` (one decimal, e.g. `-12.5` = 12.5 % cheaper; `null` if either side is missing).
 - Show owner actions (edit, status, delete) when `isOwner` is true.
 - Owner profile link: `GET /users/:id` (with rating) and `GET /users/:id/reviews`.
 
@@ -187,9 +196,53 @@ Password: 8–72 characters. Phone: 8–15 digits. Email is case-insensitive.
 
 - `DELETE /listings/:id` permanently deletes the listing with its photos, requests and chats. Ask for confirmation first.
 
+### Dashboard numbers
+
+- `GET /users/me/stats` returns:
+  ```json
+  {
+    "listings": {
+      "DRAFT": 0,
+      "ACTIVE": 14,
+      "INACTIVE": 0,
+      "RENTED": 1,
+      "SOLD": 0
+    },
+    "totalViews": 887,
+    "received": { "PENDING": 0, "APPROVED": 1, "REJECTED": 0, "CANCELLED": 0 },
+    "sent": { "PENDING": 0, "APPROVED": 0, "REJECTED": 0, "CANCELLED": 0 },
+    "rating": { "average": 5, "count": 1 }
+  }
+  ```
+  Every status is always present (0 when there are none). `received` = requests on my listings, `sent` = my requests as a renter. `rating` has the same shape as in `GET /users/:id`. Refetch it after approve/reject/status changes.
+
+### Compare (Зар харьцуулах)
+
+- Keep the selected ids on the client (e.g. `localStorage`), then `GET /listings/compare?ids=12,15,20` (public; send the token to get `isFavorite`).
+- `ids`: 2–4 different ids, otherwise `VALIDATION_ERROR`. A listing that doesn't exist or that you can't see → 404 `Listing not found`. Different `listingType`s → 400 `Listings must have the same listingType`.
+- Response:
+  ```json
+  {
+    "listingType": "RENT",
+    "items": [
+      {
+        "...same fields as GET /listings/:id": "",
+        "pricePerSqm": 35484,
+        "diffFromAvgPct": 3.6
+      }
+    ],
+    "summary": {
+      "avgPricePerSqm": 34259,
+      "best": { "pricePerSqm": 18, "price": 18, "area": 17 }
+    }
+  }
+  ```
+  `items` keep the order of `ids`. `diffFromAvgPct` is against `summary.avgPricePerSqm` (the compared listings, not the district). `best` holds listing ids: lowest price per m², lowest price, largest area (`null` if no item has the value).
+- Doesn't count as a view and saves nothing on the server.
+
 ### Favorites
 
-- `PUT /favorites/:listingId` adds, `DELETE /favorites/:listingId` removes, `GET /favorites` lists (paged). Use `isFavorite` from search and detail to draw the heart.
+- `PUT /favorites/:listingId` adds, `DELETE /favorites/:listingId` removes, `GET /favorites` lists (paged, items have `pricePerSqm` and `favoritedAt`). Use `isFavorite` from search and detail to draw the heart.
 
 ### Saved searches
 
