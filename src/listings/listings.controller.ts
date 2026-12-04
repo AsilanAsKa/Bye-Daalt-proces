@@ -13,10 +13,12 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { ResponseMessage } from '../common/http/response-message.decorator';
 import { ChangeStatusDto } from './dto/change-status.dto';
+import { CompareListingsQueryDto } from './dto/compare-listings-query.dto';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { ListingQueryDto } from './dto/listing-query.dto';
 import { MyListingsQueryDto } from './dto/my-listings-query.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
+import { ListingCompareService } from './listing-compare.service';
 import { ListingSearchService } from './listing-search.service';
 import { ListingsService } from './listings.service';
 import { IdParam } from '../common/http/route.decorators';
@@ -27,6 +29,7 @@ export class ListingsController {
   constructor(
     private readonly listings: ListingsService,
     private readonly search: ListingSearchService,
+    private readonly compareService: ListingCompareService,
   ) {}
 
   // ---------------------------------------------------------------- read
@@ -43,6 +46,19 @@ export class ListingsController {
   @ApiOperation({ summary: 'Map markers for the same filters (max 500)' })
   findMapPoints(@Query() query: ListingQueryDto) {
     return this.search.mapPoints(query);
+  }
+
+  @Public()
+  @Get('compare')
+  @ApiOperation({
+    summary:
+      'Compare 2–4 listings of the same listingType: pricePerSqm, diff from their average, best values',
+  })
+  compare(
+    @Query() query: CompareListingsQueryDto,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    return this.compareService.compare(query.ids, user);
   }
 
   @Get('mine')

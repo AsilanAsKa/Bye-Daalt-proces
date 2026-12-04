@@ -20,11 +20,7 @@ import {
   priceColumns,
   toListingFields,
 } from './listing-pricing';
-import {
-  PUBLIC_STATUSES,
-  STATUS_RULES,
-  SettableStatus,
-} from './listing-status';
+import { canViewListing, STATUS_RULES, SettableStatus } from './listing-status';
 import {
   listingCardSelect,
   listingDetailInclude,
@@ -64,7 +60,7 @@ export class ListingsService {
       where: { id },
       include: listingDetailInclude,
     });
-    if (!listing || !this.canView(listing, viewer)) {
+    if (!listing || !canViewListing(listing, viewer)) {
       throw new NotFoundException('Listing not found');
     }
 
@@ -209,17 +205,6 @@ export class ListingsService {
   }
 
   // ---------------------------------------------------------------- private
-
-  private canView(
-    listing: { ownerId: bigint; status: ListingStatus },
-    viewer?: AuthUser,
-  ) {
-    if (PUBLIC_STATUSES.includes(listing.status)) return true;
-    return (
-      viewer !== undefined &&
-      (viewer.id === listing.ownerId || viewer.role === UserRole.ADMIN)
-    );
-  }
 
   /** Raw SQL so a page view doesn't change `updated_at`. */
   private incrementViewCount(id: bigint) {

@@ -1,4 +1,4 @@
-import { ListingStatus, ListingType } from '@prisma/client';
+import { ListingStatus, ListingType, UserRole } from '@prisma/client';
 
 const { DRAFT, ACTIVE, INACTIVE, RENTED, SOLD } = ListingStatus;
 
@@ -23,3 +23,15 @@ export const STATUS_RULES: Record<SettableStatus, StatusRule> = {
   RENTED: { from: [ACTIVE, INACTIVE], onlyFor: ListingType.RENT },
   SOLD: { from: [ACTIVE, INACTIVE], onlyFor: ListingType.SALE },
 };
+
+/** Public statuses for everyone; DRAFT and INACTIVE only for the owner and admins. */
+export function canViewListing(
+  listing: { ownerId: bigint; status: ListingStatus },
+  viewer?: { id: bigint; role: UserRole },
+) {
+  if (PUBLIC_STATUSES.includes(listing.status)) return true;
+  return (
+    viewer !== undefined &&
+    (viewer.id === listing.ownerId || viewer.role === UserRole.ADMIN)
+  );
+}
