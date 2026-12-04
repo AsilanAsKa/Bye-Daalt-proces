@@ -1,9 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { findPage } from '../common/http/page';
-import { listingCardSelect } from '../listings/listing.selects';
+import { listingCardSelect, toListingCard } from '../listings/listing.selects';
 import { PrismaService } from '../prisma/prisma.service';
-import { withCoverUrl } from '../prisma/selects';
 
 @Injectable()
 export class FavoritesService {
@@ -23,7 +22,7 @@ export class FavoritesService {
       () => this.prisma.favorite.count({ where }),
     );
     return page.map((row) => ({
-      ...withCoverUrl(row.listing),
+      ...toListingCard(row.listing),
       favoritedAt: row.createdAt,
     }));
   }

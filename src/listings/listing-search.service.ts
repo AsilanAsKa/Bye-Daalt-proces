@@ -3,10 +3,13 @@ import { ListingStatus, ListingType, Prisma } from '@prisma/client';
 import { AuthUser } from '../common/auth-user';
 import { findPage } from '../common/http/page';
 import { PrismaService } from '../prisma/prisma.service';
-import { withCoverUrl } from '../prisma/selects';
 import { ListingQueryDto } from './dto/listing-query.dto';
 import { SearchFiltersDto } from './dto/search-filters.dto';
-import { listingCardSelect, listingMapPointSelect } from './listing.selects';
+import {
+  listingCardSelect,
+  listingMapPointSelect,
+  toListingCard,
+} from './listing.selects';
 
 const MAP_POINT_LIMIT = 500;
 
@@ -33,7 +36,7 @@ export class ListingSearchService {
 
     const favoriteIds = await this.favoriteIdsOf(viewer, page.items);
     return page.map((row) => ({
-      ...withCoverUrl(row),
+      ...toListingCard(row),
       isFavorite: favoriteIds.has(row.id),
     }));
   }
@@ -45,7 +48,7 @@ export class ListingSearchService {
       orderBy: { publishedAt: 'desc' },
       take: MAP_POINT_LIMIT,
     });
-    return rows.map(withCoverUrl);
+    return rows.map(toListingCard);
   }
 
   /** Also used by saved searches. */

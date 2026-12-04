@@ -1,7 +1,12 @@
 import { Prisma } from '@prisma/client';
-import { coverPhotoSelect, userContactSelect } from '../prisma/selects';
+import {
+  coverPhotoSelect,
+  userContactSelect,
+  withCoverUrl,
+} from '../prisma/selects';
+import { withPricePerSqm } from './listing-pricing';
 
-/** Fields for search results and lists ("cards"). Map with `withCoverUrl`. */
+/** Fields for search results and lists ("cards"). Map with `toListingCard`. */
 export const listingCardSelect = {
   id: true,
   ownerId: true,
@@ -25,7 +30,7 @@ export const listingCardSelect = {
   photos: coverPhotoSelect,
 } satisfies Prisma.ListingSelect;
 
-/** Lightweight map markers. Map with `withCoverUrl`. */
+/** Lightweight map markers. Map with `toListingCard`. */
 export const listingMapPointSelect = {
   id: true,
   title: true,
@@ -33,6 +38,7 @@ export const listingMapPointSelect = {
   propertyType: true,
   monthlyRent: true,
   salePrice: true,
+  areaM2: true,
   latitude: true,
   longitude: true,
   photos: coverPhotoSelect,
@@ -55,5 +61,17 @@ type ListingDetailRow = Prisma.ListingGetPayload<{
 
 /** Flattens `amenities: [{ amenity }]` → `amenities: [amenity]`. */
 export function toListingDetail({ amenities, ...rest }: ListingDetailRow) {
-  return { ...rest, amenities: amenities.map((a) => a.amenity) };
+  return withPricePerSqm({
+    ...rest,
+    amenities: amenities.map((a) => a.amenity),
+  });
+}
+
+/** Card or map point row → `coverUrl` + `pricePerSqm`. */
+export function toListingCard<
+  T extends Parameters<typeof withPricePerSqm>[0] & {
+    photos: { url: string }[];
+  },
+>(row: T) {
+  return withPricePerSqm(withCoverUrl(row));
 }

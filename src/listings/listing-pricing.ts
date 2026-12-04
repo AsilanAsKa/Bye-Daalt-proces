@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { ListingType } from '@prisma/client';
+import { ListingType, Prisma } from '@prisma/client';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 
@@ -56,4 +56,41 @@ export function toListingFields<T extends UpdateListingDto | CreateListingDto>(
 
 function toBigInt(value?: number) {
   return value === undefined ? undefined : BigInt(value);
+}
+
+// ---------------------------------------------------------------- price per m²
+
+interface PricedListing {
+  listingType: ListingType;
+  monthlyRent: bigint | null;
+  salePrice: bigint | null;
+  areaM2: Prisma.Decimal | number;
+}
+
+/**
+ * Whole MNT per m²: monthly rent for RENT, sale price for SALE, divided by area.
+ * Null when the price is missing. The district stats SQL uses the same formula.
+ */
+export function pricePerSqm(listing: PricedListing): number | null {
+  const price =
+    listing.listingType === ListingType.RENT
+      ? listing.monthlyRent
+      : listing.salePrice;
+  const area = Number(listing.areaM2);
+  if (price === null || !(area > 0)) return null;
+  return Math.round(Number(price) / area);
+}
+
+/** Adds `pricePerSqm` to a listing row (cards, map points, detail). */
+export function withPricePerSqm<T extends PricedListing>(listing: T) {
+  return { ...listing, pricePerSqm: pricePerSqm(listing) };
+}
+
+/** Percent difference from an average, one decimal; null when either side is missing. */
+export function diffFromAvgPct(
+  value: number | null,
+  average: number | null,
+): number | null {
+  if (value === null || average === null || average === 0) return null;
+  return Math.round(((value - average) / average) * 1000) / 10;
 }

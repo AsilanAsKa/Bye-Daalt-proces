@@ -10,12 +10,13 @@ import { AuthUser } from '../common/auth-user';
 import { findPage } from '../common/http/page';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { withCoverUrl } from '../prisma/selects';
+import { StatsService } from '../stats/stats.service';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { MyListingsQueryDto } from './dto/my-listings-query.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import {
   assertPriceFor,
+  diffFromAvgPct,
   priceColumns,
   toListingFields,
 } from './listing-pricing';
@@ -27,6 +28,7 @@ import {
 import {
   listingCardSelect,
   listingDetailInclude,
+  toListingCard,
   toListingDetail,
 } from './listing.selects';
 
@@ -36,6 +38,7 @@ export class ListingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cloudinary: CloudinaryService,
+    private readonly stats: StatsService,
   ) {}
 
   // ---------------------------------------------------------------- read
@@ -53,7 +56,7 @@ export class ListingsService {
         }),
       () => this.prisma.listing.count({ where }),
     );
-    return page.map(withCoverUrl);
+    return page.map(toListingCard);
   }
 
   async findOne(id: bigint, viewer?: AuthUser) {
@@ -71,8 +74,20 @@ export class ListingsService {
       listing.viewCount += 1;
     }
 
+    const detail = toListingDetail(listing);
+    // Compared with ACTIVE listings of the same listing and property type in the district.
+    const districtAvgPricePerSqm = await this.stats.districtAvgPricePerSqm(
+      listing.districtId,
+      listing.listingType,
+      listing.propertyType,
+    );
     return {
-      ...toListingDetail(listing),
+      ...detail,
+      districtAvgPricePerSqm,
+      diffFromDistrictAvgPct: diffFromAvgPct(
+        detail.pricePerSqm,
+        districtAvgPricePerSqm,
+      ),
       isOwner,
       isFavorite: await this.isFavorite(id, viewer),
     };
