@@ -143,7 +143,7 @@ Password: 8–72 characters. Phone: 8–15 digits. Email is case-insensitive.
 - Results: `GET /listings?listingType=RENT&propertyType=APARTMENT&districtIds=1,3&minPrice=500000&maxPrice=2000000&rooms=2&amenityIds=1,4&q=13-р хороолол&sort=newest&page=1&limit=20`
   - All filters are optional. `rooms` = **at least** this many rooms. `amenityIds` = the listing must have **all** of them.
   - `minPrice` / `maxPrice` apply to monthly rent for RENT and sale price for SALE.
-  - `sort`: `newest` | `price_asc` | `price_desc` | `popular`. `limit` max 50.
+  - `sort`: `newest` | `price_asc` | `price_desc` | `popular` | `price_per_sqm_asc` | `price_per_sqm_desc`. `limit` max 50. Price per m² sorts put listings without a price last; filter by `listingType` so rent and sale are not mixed.
   - Each item has `coverUrl` (may be `null`, so show a placeholder), `district { id, name }`, `pricePerSqm` and `isFavorite` when logged in.
   - `pricePerSqm` = monthly rent (RENT) or sale price (SALE) ÷ `areaM2`, in whole ₮. `null` if the price is missing. The same field is on `/listings/map`, `/listings/mine`, `/listings/:id` and `/favorites`, so don't calculate it yourself.
 

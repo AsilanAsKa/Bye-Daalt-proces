@@ -60,7 +60,7 @@ function toBigInt(value?: number) {
 
 // ---------------------------------------------------------------- price per m²
 
-interface PricedListing {
+export interface PricedListing {
   listingType: ListingType;
   monthlyRent: bigint | null;
   salePrice: bigint | null;

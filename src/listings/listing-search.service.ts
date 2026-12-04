@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ListingStatus, ListingType, Prisma } from '@prisma/client';
 import { AuthUser } from '../common/auth-user';
-import { findPage } from '../common/http/page';
+import { findPage, Page } from '../common/http/page';
 import { PrismaService } from '../prisma/prisma.service';
-import { ListingQueryDto } from './dto/listing-query.dto';
+import { ListingQueryDto, ListingSort } from './dto/listing-query.dto';
+import { pricePerSqm, PricedListing } from './listing-pricing';
 import { SearchFiltersDto } from './dto/search-filters.dto';
 import {
   listingCardSelect,
@@ -22,23 +23,63 @@ export class ListingSearchService {
 
   async search(query: ListingQueryDto, viewer?: AuthUser) {
     const where = this.buildWhere(query);
-    const page = await findPage(
-      query,
-      (p) =>
-        this.prisma.listing.findMany({
-          where,
-          select: listingCardSelect,
-          orderBy: this.buildOrderBy(query),
-          ...p,
-        }),
-      () => this.prisma.listing.count({ where }),
-    );
+    const page = isPerSqmSort(query.sort)
+      ? await this.findPageByPricePerSqm(query, where)
+      : await findPage(
+          query,
+          (p) =>
+            this.prisma.listing.findMany({
+              where,
+              select: listingCardSelect,
+              orderBy: this.buildOrderBy(query),
+              ...p,
+            }),
+          () => this.prisma.listing.count({ where }),
+        );
 
     const favoriteIds = await this.favoriteIdsOf(viewer, page.items);
     return page.map((row) => ({
       ...toListingCard(row),
       isFavorite: favoriteIds.has(row.id),
     }));
+  }
+
+  /**
+   * Price per m² is computed, so Prisma cannot order by it and adding a column would
+   * need a migration. Instead: load only id, price and area for the matching listings
+   * (same `where`), sort them here, then load the cards of one page in that order.
+   * Listings without a price per m² go last; ties fall back to newest first.
+   */
+  private async findPageByPricePerSqm(
+    query: ListingQueryDto,
+    where: Prisma.ListingWhereInput,
+  ) {
+    const rows = await this.prisma.listing.findMany({
+      where,
+      select: {
+        id: true,
+        listingType: true,
+        monthlyRent: true,
+        salePrice: true,
+        areaM2: true,
+      },
+    });
+    const ids = sortByPricePerSqm(
+      rows,
+      query.sort === 'price_per_sqm_desc' ? 'desc' : 'asc',
+    );
+    const skip = (query.page - 1) * query.limit;
+    const pageIds = ids.slice(skip, skip + query.limit);
+
+    const cards = await this.prisma.listing.findMany({
+      where: { id: { in: pageIds } },
+      select: listingCardSelect,
+    });
+    const byId = new Map(cards.map((c) => [c.id, c]));
+    const items = pageIds
+      .map((id) => byId.get(id))
+      .filter((c): c is (typeof cards)[number] => c !== undefined);
+    return new Page(items, ids.length, query.page, query.limit);
   }
 
   async mapPoints(query: ListingQueryDto) {
@@ -185,4 +226,27 @@ export class ListingSearchService {
     });
     return new Set(favorites.map((f) => f.listingId));
   }
+}
+
+function isPerSqmSort(sort: ListingSort) {
+  return sort === 'price_per_sqm_asc' || sort === 'price_per_sqm_desc';
+}
+
+/** Ids ordered by price per m²; missing values last, ties newest (highest id) first. */
+export function sortByPricePerSqm(
+  rows: (PricedListing & { id: bigint })[],
+  direction: 'asc' | 'desc',
+): bigint[] {
+  const sign = direction === 'asc' ? 1 : -1;
+  return rows
+    .map((row) => ({ id: row.id, value: pricePerSqm(row) }))
+    .sort((a, b) => {
+      if (a.value === null || b.value === null) {
+        if (a.value !== b.value) return a.value === null ? 1 : -1;
+      } else if (a.value !== b.value) {
+        return sign * (a.value - b.value);
+      }
+      return a.id === b.id ? 0 : a.id > b.id ? -1 : 1;
+    })
+    .map((row) => row.id);
 }

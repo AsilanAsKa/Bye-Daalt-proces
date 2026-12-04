@@ -9,6 +9,8 @@ export const LISTING_SORTS = [
   'price_asc',
   'price_desc',
   'popular',
+  'price_per_sqm_asc',
+  'price_per_sqm_desc',
 ] as const;
 export type ListingSort = (typeof LISTING_SORTS)[number];
 
