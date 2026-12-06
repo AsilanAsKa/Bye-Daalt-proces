@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Patch,
   Post,
@@ -16,6 +17,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { ResponseMessage } from '../common/http/response-message.decorator';
 import { ImageFilesPipe } from '../common/pipes/image-files.pipe';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UserStatsService } from './user-stats.service';
 import { UsersService } from './users.service';
@@ -57,6 +59,18 @@ export class UsersController {
     @Body() dto: ChangePasswordDto,
   ) {
     return this.users.changePassword(user.id, dto);
+  }
+
+  /**
+   * Deletes the account for good, with everything tied to it: own listings (and their
+   * photos, requests, chats), sent requests, chats, reviews written or received,
+   * favorites, saved searches and notifications. Works before email verification too.
+   */
+  @Delete('me')
+  @AllowUnverified()
+  @ResponseMessage('Account deleted')
+  deleteMe(@CurrentUser() user: AuthUser, @Body() dto: DeleteAccountDto) {
+    return this.users.deleteAccount(user, dto.password);
   }
 
   @Post('me/avatar')

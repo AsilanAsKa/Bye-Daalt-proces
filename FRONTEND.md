@@ -296,6 +296,7 @@ Any other route answers `403 Email is not verified`. Logging in as an unverified
 
 - `GET /users/me`, `PATCH /users/me` `{ fullName?, phone?, bio? }`, `PATCH /users/me/password` `{ currentPassword, newPassword }`.
 - Avatar: `POST /users/me/avatar` multipart with field name **`file`** (single file).
+- Delete account: `DELETE /users/me` `{ password }` → removes the user and everything tied to it (own listings with photos, requests, chats, reviews by or about them, favorites, saved searches, notifications). Wrong password: `400 Current password is incorrect`; admins: `400 Administrators cannot delete their account`. Allowed before email verification.
 - Someone else's profile: `GET /users/:id`, `GET /users/:id/reviews`, and their listings via `GET /listings?ownerId=:id` (ACTIVE only).
 
 ### Admin (role `ADMIN` only; others get 403)

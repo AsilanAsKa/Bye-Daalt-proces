@@ -51,9 +51,10 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid or expired token');
     }
 
-    // A deleted user counts as blocked: the token belongs to nobody.
     const access = await this.access.get(payload.sub);
-    if (!access || access.blocked) {
+    // The account was deleted: the token belongs to nobody.
+    if (!access) throw new UnauthorizedException('Invalid or expired token');
+    if (access.blocked) {
       throw new UnauthorizedException('Account is blocked');
     }
     if (!access.emailVerified && !isPublic && !flag(ALLOW_UNVERIFIED_KEY)) {
