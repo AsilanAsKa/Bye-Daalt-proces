@@ -131,7 +131,15 @@ const { data: listing } = await api('/listings', {
 3. On app start, if a token exists, call `GET /users/me` to load the user. A 401 means the token expired (after 7 days), so send the user to login.
 4. Logout: delete the token. There is no logout endpoint.
 
-Password: 8–72 characters with at least one letter and one digit. A blocked account gets `403 Account is blocked` on login and `401 Account is blocked` on any authenticated request. Phone: 8–15 digits. Email is case-insensitive.
+Password: 8–72 characters with at least one letter and one digit.
+
+**Email verification (OTP).** `register` still returns `{ accessToken, user }`, and a 6-digit code is emailed (valid 10 min). While `user.emailVerifiedAt` is `null` the token only works for `GET /users/me`, `@Public` routes and:
+
+- `GET /auth/verification` → `{ email, verified, resendInSeconds }`
+- `POST /auth/verify-email` `{ code: "123456" }` → the updated user. Errors: `Invalid or expired code`, `Too many attempts, request a new code` (after 5 wrong tries).
+- `POST /auth/resend-code` → `{ email, expiresInSeconds, resendInSeconds }`. At most once a minute (`Please wait N seconds before requesting a new code`); `503 Email sending is not configured|failed`.
+
+Any other route answers `403 Email is not verified`. Logging in as an unverified user sends a fresh code if none was sent in the last minute. Users created before this feature are already verified. A blocked account gets `403 Account is blocked` on login and `401 Account is blocked` on any authenticated request. Phone: 8–15 digits. Email is case-insensitive.
 
 **Public routes (no token needed):** `GET /listings`, `GET /listings/map`, `GET /listings/:id`, `GET /districts`, `GET /amenities`, `GET /users/:id`, `GET /users/:id/reviews`, `/auth/*`. Everything else needs a token. If you send a token to a public route anyway, the response includes per-user fields like `isFavorite`.
 

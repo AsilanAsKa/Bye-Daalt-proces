@@ -11,6 +11,7 @@ import {
   userBriefSelect,
   withCoverUrl,
 } from '../prisma/selects';
+import { UserAccessService } from '../access/user-access.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AdminListingsQueryDto,
@@ -42,7 +43,10 @@ const insensitive = (text: string) => ({
  */
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: UserAccessService,
+  ) {}
 
   async stats() {
     const [users, blockedUsers, listings, reviews, hiddenReviews] =
@@ -105,6 +109,7 @@ export class AdminService {
       data: { blockedAt: blocked ? (user.blockedAt ?? new Date()) : null },
       select: adminUserSelect,
     });
+    this.access.invalidate(id);
     return { ...updated, listingsCount: _count.listings };
   }
 

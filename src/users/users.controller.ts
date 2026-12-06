@@ -11,6 +11,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../common/auth-user';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { AllowUnverified } from '../common/decorators/allow-unverified.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { ResponseMessage } from '../common/http/response-message.decorator';
 import { ImageFilesPipe } from '../common/pipes/image-files.pipe';
@@ -29,6 +30,7 @@ export class UsersController {
   ) {}
 
   @Get('me')
+  @AllowUnverified()
   findMe(@CurrentUser() user: AuthUser) {
     return this.users.findMe(user.id);
   }

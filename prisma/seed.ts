@@ -63,6 +63,7 @@ async function main() {
       passwordHash: await bcrypt.hash(password, 10),
       fullName: 'Admin',
       role: UserRole.ADMIN,
+      emailVerifiedAt: new Date(),
     },
   });
 

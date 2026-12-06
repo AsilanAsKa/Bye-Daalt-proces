@@ -71,18 +71,20 @@ enum NotificationType {
 // ===================================================================== USERS
 
 model User {
-  id           BigInt    @id @default(autoincrement())
-  email        String    @unique @db.VarChar(255)
-  phone        String?   @db.VarChar(20)
-  passwordHash String    @map("password_hash") @db.VarChar(255)
-  fullName     String    @map("full_name") @db.VarChar(100)
-  avatarUrl    String?   @map("avatar_url")
-  bio          String?   @db.VarChar(500)
-  role         UserRole  @default(USER)
+  id              BigInt    @id @default(autoincrement())
+  email           String    @unique @db.VarChar(255)
+  phone           String?   @db.VarChar(20)
+  passwordHash    String    @map("password_hash") @db.VarChar(255)
+  fullName        String    @map("full_name") @db.VarChar(100)
+  avatarUrl       String?   @map("avatar_url")
+  bio             String?   @db.VarChar(500)
+  role            UserRole  @default(USER)
   /// Set by an admin: the user cannot log in or use the API.
-  blockedAt    DateTime? @map("blocked_at") @db.Timestamptz(6)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  blockedAt       DateTime? @map("blocked_at") @db.Timestamptz(6)
+  /// Set once the user enters the emailed code. Until then only /auth/* and GET /users/me work.
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   listings            Listing[]
   favorites           Favorite[]
@@ -94,8 +96,23 @@ model User {
   reviewsWritten      Review[]        @relation("ReviewAuthor")
   reviewsReceived     Review[]        @relation("ReviewTarget")
   notifications       Notification[]
+  emailOtp            EmailOtp?
 
   @@map("users")
+}
+
+/// The current email verification code of a user (one at a time; a new one replaces it).
+model EmailOtp {
+  userId    BigInt   @id @map("user_id")
+  /// SHA-256 of the 6-digit code; the code itself is never stored.
+  codeHash  String   @map("code_hash") @db.VarChar(64)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  attempts  Int      @default(0)
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("email_otps")
 }
 
 // ===================================================================== LOCATION

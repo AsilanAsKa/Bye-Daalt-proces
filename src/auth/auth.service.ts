@@ -11,6 +11,7 @@ import { JwtPayload } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { EmailVerificationService } from './email-verification.service';
 
 export const BCRYPT_ROUNDS = 10;
 
@@ -19,6 +20,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly verification: EmailVerificationService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -36,6 +38,8 @@ export class AuthService {
         phone: dto.phone,
       },
     });
+    // The token works only for /auth/* and GET /users/me until the emailed code is entered.
+    await this.verification.sendIfNeeded(user);
     return this.issueToken(user);
   }
 
@@ -49,6 +53,7 @@ export class AuthService {
     }
     if (user.blockedAt) throw new ForbiddenException('Account is blocked');
     const { passwordHash, ...safe } = user;
+    await this.verification.sendIfNeeded(safe);
     return this.issueToken(safe);
   }
 
