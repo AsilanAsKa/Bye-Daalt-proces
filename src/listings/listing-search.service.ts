@@ -100,6 +100,9 @@ export class ListingSearchService {
       propertyType: query.propertyType,
     };
     if (query.districtIds?.length) where.districtId = { in: query.districtIds };
+    if (query.ownerId !== undefined) {
+      where.ownerId = BigInt(query.ownerId);
+    }
     if (query.rooms !== undefined) where.rooms = { gte: query.rooms };
     if (query.minArea !== undefined || query.maxArea !== undefined) {
       where.areaM2 = { gte: query.minArea, lte: query.maxArea };

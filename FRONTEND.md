@@ -288,6 +288,7 @@ Password: 8–72 characters with at least one letter and one digit. A blocked ac
 
 - `GET /users/me`, `PATCH /users/me` `{ fullName?, phone?, bio? }`, `PATCH /users/me/password` `{ currentPassword, newPassword }`.
 - Avatar: `POST /users/me/avatar` multipart with field name **`file`** (single file).
+- Someone else's profile: `GET /users/:id`, `GET /users/:id/reviews`, and their listings via `GET /listings?ownerId=:id` (ACTIVE only).
 
 ### Admin (role `ADMIN` only; others get 403)
 

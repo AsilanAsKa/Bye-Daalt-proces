@@ -1,7 +1,11 @@
 import { ApiProperty, IntersectionType } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
-import { OptionalText, QueryNumber } from '../../common/dto/validators';
+import {
+  OptionalText,
+  QueryInt,
+  QueryNumber,
+} from '../../common/dto/validators';
 import { SearchFiltersDto } from './search-filters.dto';
 
 export const LISTING_SORTS = [
@@ -21,6 +25,10 @@ export class ListingQueryDto extends IntersectionType(
   /** Text search in title, address and description. */
   @OptionalText(100)
   q?: string;
+
+  /** Only this owner's listings (public profile page). */
+  @QueryInt({ min: 1 })
+  ownerId?: number;
 
   @QueryNumber({ min: 0 })
   minArea?: number;
