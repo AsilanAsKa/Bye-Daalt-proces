@@ -8,7 +8,7 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ListingsService } from './listings.service';
 
-export const MAX_PHOTOS_PER_LISTING = 20;
+export const MAX_PHOTOS_PER_LISTING = 10;
 
 /** Listing photos stored in Cloudinary. `sortOrder` 0 is the cover. Every method returns the full, ordered photo list. */
 @Injectable()

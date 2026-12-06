@@ -1,9 +1,9 @@
-import { Text } from '../../common/dto/validators';
+import { Password, Text } from '../../common/dto/validators';
 
 export class ChangePasswordDto {
   @Text(1, 72)
   currentPassword!: string;
 
-  @Text(8, 72)
+  @Password()
   newPassword!: string;
 }

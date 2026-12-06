@@ -75,7 +75,8 @@ export class ReviewsService {
 
   /** Reviews a user received, newest first. */
   async findForUser(userId: bigint, query: PaginationQueryDto) {
-    const where = { targetUserId: userId };
+    // Reviews hidden by an admin are left out of profiles and averages.
+    const where = { targetUserId: userId, hiddenAt: null };
     return findPage(
       query,
       (p) =>
@@ -92,7 +93,7 @@ export class ReviewsService {
   /** `{ average: 4.5, count: 12 }`, average rounded to 1 decimal. Used on profiles. */
   async ratingSummary(userId: bigint) {
     const result = await this.prisma.review.aggregate({
-      where: { targetUserId: userId },
+      where: { targetUserId: userId, hiddenAt: null },
       _avg: { rating: true },
       _count: true,
     });

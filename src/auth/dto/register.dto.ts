@@ -1,12 +1,18 @@
-import { Email, OptionalPhone, Text, Trim } from '../../common/dto/validators';
+import {
+  Email,
+  OptionalPhone,
+  Password,
+  Text,
+  Trim,
+} from '../../common/dto/validators';
 
 export class RegisterDto {
   /** @example bat@example.com */
   @Email()
   email!: string;
 
-  /** 8–72 characters (bcrypt only uses the first 72 bytes). @example secret123 */
-  @Text(8, 72)
+  /** 8–72 characters with letters and digits (bcrypt only uses the first 72 bytes). @example secret123 */
+  @Password()
   password!: string;
 
   /** @example "Бат Болд" */

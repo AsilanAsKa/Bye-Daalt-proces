@@ -131,7 +131,7 @@ const { data: listing } = await api('/listings', {
 3. On app start, if a token exists, call `GET /users/me` to load the user. A 401 means the token expired (after 7 days), so send the user to login.
 4. Logout: delete the token. There is no logout endpoint.
 
-Password: 8–72 characters. Phone: 8–15 digits. Email is case-insensitive.
+Password: 8–72 characters with at least one letter and one digit. A blocked account gets `403 Account is blocked` on login and `401 Account is blocked` on any authenticated request. Phone: 8–15 digits. Email is case-insensitive.
 
 **Public routes (no token needed):** `GET /listings`, `GET /listings/map`, `GET /listings/:id`, `GET /districts`, `GET /amenities`, `GET /users/:id`, `GET /users/:id/reviews`, `/auth/*`. Everything else needs a token. If you send a token to a public route anyway, the response includes per-user fields like `isFavorite`.
 
@@ -176,7 +176,7 @@ Password: 8–72 characters. Phone: 8–15 digits. Email is case-insensitive.
    files.forEach((f) => fd.append('files', f)); // field name must be "files"
    await api(`/listings/${id}/photos`, { method: 'POST', body: fd });
    ```
-   JPEG/PNG/WebP, max 5 MB each, max 20 per listing. **The first photo uploaded is the cover.**
+   JPEG/PNG only, max 5 MB each, 1–10 per listing. **The first photo uploaded is the cover.**
 3. Delete a photo: `DELETE /listings/:id/photos/:photoId`.
 
 ### Edit / manage my listings
@@ -288,6 +288,13 @@ Password: 8–72 characters. Phone: 8–15 digits. Email is case-insensitive.
 
 - `GET /users/me`, `PATCH /users/me` `{ fullName?, phone?, bio? }`, `PATCH /users/me/password` `{ currentPassword, newPassword }`.
 - Avatar: `POST /users/me/avatar` multipart with field name **`file`** (single file).
+
+### Admin (role `ADMIN` only; others get 403)
+
+- `GET /admin/stats` → `{ users, blockedUsers, listings: { ACTIVE, INACTIVE, … }, reviews, hiddenReviews }`.
+- `GET /admin/users?q=&blocked=&page=&limit=` → users with `blockedAt`, `listingsCount`. `POST /admin/users/:id/block` / `unblock` (admins cannot be blocked: 400).
+- `GET /admin/reviews?hidden=&page=&limit=` → reviews with `author`, `targetUser`, `hiddenAt`. `POST /admin/reviews/:id/hide` / `unhide`. Hidden reviews disappear from `GET /users/:id/reviews` and the rating average.
+- `GET /admin/listings?q=&status=&page=&limit=` → listings of every status with `owner`, `coverUrl`. Hide one with the existing `PATCH /listings/:id/status` `{ "status": "INACTIVE" }`.
 
 ## 6. Real-time (WebSocket)
 

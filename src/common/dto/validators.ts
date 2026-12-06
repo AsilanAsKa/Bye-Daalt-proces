@@ -51,6 +51,15 @@ export const Text = (min: number, max: number) =>
     ApiProperty({ minLength: min, maxLength: max }),
   );
 
+/** New password: 8–72 characters with at least one letter and one digit. */
+export const Password = () =>
+  applyDecorators(
+    Text(8, 72),
+    Matches(/^(?=.*\p{L})(?=.*\d)/u, {
+      message: 'password must contain both letters and digits',
+    }),
+  );
+
 export const OptionalText = (max: number) =>
   applyDecorators(IsOptional(), Text(0, max));
 
